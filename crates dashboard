@@ -1,0 +1,51 @@
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+# Sample data (replace with your database, Google Sheet, or CSV import)
+deliveries = pd.DataFrame({
+    "Date": pd.date_range("2025-08-01", periods=7, freq="D"),
+    "Standard Delivered": [120, 150, 100, 130, 140, 110, 160],
+    "Flat Delivered": [80, 90, 70, 100, 85, 95, 105],
+})
+
+usage = pd.DataFrame({
+    "Date": pd.date_range("2025-08-01", periods=7, freq="D"),
+    "Standard Used": [100, 120, 110, 125, 130, 115, 140],
+    "Flat Used": [70, 75, 65, 85, 80, 90, 95],
+})
+
+production = pd.DataFrame({
+    "Date": pd.date_range("2025-08-01", periods=7, freq="D"),
+    "Standard Required": [110, 130, 115, 135, 125, 120, 145],
+    "Flat Required": [75, 80, 70, 95, 85, 100, 90],
+})
+
+# Merge into one dataset
+df = deliveries.merge(usage, on="Date").merge(production, on="Date")
+
+# Streamlit App
+st.title("📦 Crate Management Dashboard")
+
+# Filters
+date_range = st.date_input("Select Date Range", [df["Date"].min(), df["Date"].max()])
+df_filtered = df[(df["Date"] >= pd.to_datetime(date_range[0])) & 
+                 (df["Date"] <= pd.to_datetime(date_range[1]))]
+
+# KPI Cards
+col1, col2, col3 = st.columns(3)
+col1.metric("Standard Crates (Latest)", df_filtered["Standard Used"].iloc[-1])
+col2.metric("Flat Crates (Latest)", df_filtered["Flat Used"].iloc[-1])
+col3.metric("Total Required (Latest)", 
+            df_filtered["Standard Required"].iloc[-1] + df_filtered["Flat Required"].iloc[-1])
+
+# Charts
+st.subheader("Standard Crates Flow")
+fig1 = px.line(df_filtered, x="Date", y=["Standard Delivered","Standard Used","Standard Required"], 
+               markers=True, title="Standard Crates")
+st.plotly_chart(fig1, use_container_width=True)
+
+st.subheader("Flat Crates Flow")
+fig2 = px.line(df_filtered, x="Date", y=["Flat Delivered","Flat Used","Flat Required"], 
+               markers=True, title="Flat Crates")
+st.plotly_chart(fig2, use_container_width=True)
